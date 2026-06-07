@@ -1,0 +1,2362 @@
+<!--room.html-->
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SyncPlay — Комната</title>
+  <link rel="stylesheet" href="/static/css/styles.css">
+
+  <style>
+    :root{
+      --glass: rgba(255,255,255,.62);
+      --glass2: rgba(255,255,255,.72);
+      --border: rgba(0,0,0,.07);
+      --shadow: 0 16px 50px rgba(0,0,0,.10);
+      --shadow2: 0 10px 30px rgba(0,0,0,.08);
+      --text: rgba(0,0,0,.86);
+      --muted: rgba(0,0,0,.58);
+      --muted2: rgba(0,0,0,.46);
+      --ok: #22c55e;
+      --bad: #ef4444;
+      --radius: 18px;
+    }
+
+    .room-game-canvas{
+      max-height: calc(100vh - 260px);
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 16px 12px 28px 0;
+      box-sizing: border-box;
+      scroll-behavior: smooth;
+    }
+
+    @media (max-width: 640px){
+      .room-game-canvas{ max-height: calc(100vh - 220px); }
+    }
+
+    .game-panel{
+      position: relative;
+      width: 100%;
+      padding: 22px;
+      border-radius: 22px;
+      background: var(--glass);
+      border: 1px solid rgba(255,255,255,.65);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+      overflow: visible !important;
+      box-sizing: border-box;
+    }
+
+    .phase-bg{
+      position:absolute;
+      inset:0;
+      border-radius:22px;
+      pointer-events:none;
+      opacity:.60;
+      z-index:0;
+    }
+
+    .phase-bg.night{
+      background:
+        radial-gradient(900px 420px at 15% 0%, rgba(120,90,255,.35), transparent 60%),
+        radial-gradient(800px 420px at 85% 20%, rgba(0,0,0,.25), transparent 60%),
+        linear-gradient(180deg, rgba(20,20,40,.16), rgba(255,255,255,0));
+    }
+
+    .phase-bg.day{
+      background:
+        radial-gradient(900px 420px at 15% 0%, rgba(255,210,120,.35), transparent 60%),
+        radial-gradient(800px 420px at 85% 20%, rgba(120,220,255,.25), transparent 60%),
+        linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,0));
+    }
+
+    .game-panel > *:not(.phase-bg){
+      position: relative;
+      z-index: 1;
+    }
+
+    .game-top{
+      display: block;
+      position: relative;
+      z-index: 2;
+      margin: 0 0 18px 0;
+      padding: 18px 0 18px 0;
+      border-bottom: 1px solid rgba(0,0,0,.06);
+      overflow: visible !important;
+      box-sizing: border-box;
+    }
+
+    .role-card{
+      display: block;
+      width: 100%;
+      margin: 0 0 8px 0;
+      padding: 34px 20px 20px 20px;
+      border-radius: 18px;
+      background: rgba(255,255,255,.72);
+      border: 1px solid rgba(0,0,0,.07);
+      box-shadow: 0 10px 30px rgba(0,0,0,.08);
+      overflow: visible !important;
+      box-sizing: border-box;
+    }
+
+    .role-icon{
+      display: block;
+      font-size: 38px;
+      line-height: 1;
+      margin: 0 0 16px 0;
+    }
+
+    .role-title{
+      display: flex;
+      align-items: flex-start;
+      font-weight: 950;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      font-size: 34px;
+      line-height: 1;
+      min-height: 72px;
+      padding: 14px 0 0 0;
+      margin: 0;
+      white-space: normal;
+      word-break: break-word;
+      overflow: visible !important;
+      transform: translateY(4px);
+    }
+
+    .role-sub{
+      margin-top: 12px;
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.3;
+    }
+
+    .role-reveal{ animation: roleFade 320ms ease-out both; }
+
+    @keyframes roleFade{
+      from{ opacity:.25; }
+      to{ opacity:1; }
+    }
+
+    .role-mafia{
+      color:#ff3b3b;
+      text-shadow: 0 0 10px rgba(255,60,60,.55), 0 0 20px rgba(255,60,60,.35);
+    }
+
+    .role-sheriff{
+      color:#3b82f6;
+      text-shadow: 0 0 10px rgba(59,130,246,.55), 0 0 20px rgba(59,130,246,.35);
+    }
+
+    .role-doctor{
+      color:#22c55e;
+      text-shadow: 0 0 10px rgba(34,197,94,.55), 0 0 20px rgba(34,197,94,.35);
+    }
+
+    .role-civilian{
+      color: rgba(0,0,0,.80);
+    }
+
+    .pill-row{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-top: 14px;
+    }
+
+    .pill{
+      border-radius: 999px;
+      padding: 8px 12px;
+      background: rgba(255,255,255,.70);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      color: rgba(0,0,0,.74);
+      box-shadow: 0 8px 20px rgba(0,0,0,.06);
+      white-space: nowrap;
+    }
+
+    .pill strong{ font-weight: 900; }
+
+    .gameover{
+      display:none;
+      margin-top: 12px;
+      padding: 14px 16px;
+      border-radius: var(--radius);
+      background: rgba(0,0,0,.80);
+      color: white;
+      box-shadow: 0 16px 50px rgba(0,0,0,.18);
+    }
+
+    .gameover .go-title{
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: .4px;
+    }
+
+    .gameover .go-sub{
+      margin-top: 4px;
+      opacity: .9;
+      font-size: 14px;
+      line-height: 1.25;
+    }
+
+    .game-body{
+      display:flex;
+      flex-direction:column;
+      gap: 14px;
+      padding-top: 2px;
+    }
+
+    .card{
+      border-radius: var(--radius);
+      background: var(--glass2);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow2);
+      padding: 14px;
+    }
+
+    .card-head{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 10px;
+    }
+
+    .card-title{
+      font-weight: 900;
+      font-size: 15px;
+      letter-spacing: .2px;
+      color: var(--text);
+    }
+
+    .card-hint{
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.2;
+    }
+
+    .alive-grid{
+      margin-top: 12px;
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 560px){
+      .alive-grid{ grid-template-columns: 1fr; }
+    }
+
+    .player-chip{
+      display:flex;
+      align-items:center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(0,0,0,.06);
+      background: rgba(255,255,255,.78);
+    }
+
+    .dot{
+      width:10px;
+      height:10px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 0 4px rgba(34,197,94,.15);
+      flex: 0 0 auto;
+    }
+
+    .dot.dead{
+      background: rgba(0,0,0,.35);
+      box-shadow: none;
+    }
+
+    .pname{
+      font-weight: 800;
+      font-size: 14px;
+      color: rgba(0,0,0,.82);
+      overflow:hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .field-label{
+      display:block;
+      margin-top: 2px;
+      margin-bottom: 6px;
+      font-size: 12px;
+      color: var(--muted2);
+      font-weight: 800;
+      letter-spacing: .2px;
+    }
+
+    .field-input{
+      width:100%;
+      border-radius: 14px;
+      border: 1px solid rgba(0,0,0,.12);
+      background: rgba(255,255,255,.82);
+      padding: 12px 12px;
+      outline: none;
+      box-sizing: border-box;
+    }
+
+    .field-input:focus{
+      border-color: rgba(0,0,0,.22);
+      box-shadow: 0 0 0 4px rgba(0,0,0,.05);
+    }
+
+    .actions{
+      margin-top: 12px;
+      display:flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items:center;
+    }
+
+    .actions .primary-btn{
+      min-width: 140px;
+    }
+
+    .mini-note{
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.25;
+    }
+
+    .progress{
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(0,0,0,.06);
+      background: rgba(255,255,255,.74);
+      display:none;
+    }
+
+    .progress strong{ font-weight: 900; }
+
+    .bar{
+      margin-top: 8px;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(0,0,0,.06);
+      overflow:hidden;
+    }
+
+    .bar > div{
+      height:100%;
+      width: 0%;
+      background: rgba(0,0,0,.70);
+      border-radius: 999px;
+      transition: width .25s ease;
+    }
+
+    .mafia-wrap{
+      display:none;
+      margin-top: 12px;
+    }
+
+    .mafia-msgs{
+      margin-top: 10px;
+      max-height: 220px;
+      overflow:auto;
+      display:flex;
+      flex-direction:column;
+      gap: 8px;
+      padding-right: 6px;
+    }
+
+    .mafia-row{
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(30,30,30,.06);
+      border: 1px solid rgba(0,0,0,.06);
+      font-size: 14px;
+      line-height: 1.25;
+    }
+
+    .mafia-form{
+      margin-top: 10px;
+      display:grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items:center;
+    }
+
+    .primary-btn.ghost{
+      background: rgba(255,255,255,.75);
+      color: rgba(0,0,0,.82);
+      border: 1px solid rgba(0,0,0,.10);
+    }
+
+    .primary-btn.ghost:hover{
+      filter: brightness(0.98);
+    }
+
+    .quiz-panel{ display:none; }
+
+    .quiz-topic-title{
+      font-size: 20px;
+      font-weight: 900;
+      color: rgba(0,0,0,.86);
+      margin-bottom: 6px;
+    }
+
+    .quiz-question-text{
+      margin-top: 12px;
+      font-size: 24px;
+      line-height: 1.35;
+      font-weight: 900;
+      color: rgba(0,0,0,.86);
+    }
+
+    .quiz-answers{
+      margin-top: 18px;
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 760px){
+      .quiz-answers{ grid-template-columns: 1fr; }
+    }
+
+    .quiz-answer-btn{
+      width:100%;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(0,0,0,.08);
+      background: rgba(255,255,255,.88);
+      cursor:pointer;
+      font-size: 14px;
+      font-weight: 800;
+      text-align:left;
+      transition: .18s ease;
+    }
+
+    .quiz-answer-btn:hover{
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px rgba(0,0,0,.06);
+      background: rgba(255,255,255,1);
+    }
+
+    .quiz-answer-btn.selected{
+      background: rgba(255, 215, 0, 0.22);
+      border-color: rgba(255, 193, 7, 0.8);
+      box-shadow: 0 0 0 4px rgba(255, 193, 7, 0.15);
+    }
+
+    .quiz-answer-btn.correct{
+      background: rgba(34, 197, 94, 0.18);
+      border-color: rgba(34, 197, 94, 0.8);
+      box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.12);
+    }
+
+    .quiz-answer-btn.wrong{
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.8);
+      box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.10);
+    }
+
+    .quiz-scores{
+      margin-top: 18px;
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 760px){
+      .quiz-scores{ grid-template-columns: 1fr; }
+    }
+
+    .quiz-score-item{
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(255,255,255,.78);
+      border: 1px solid rgba(0,0,0,.06);
+      font-weight: 800;
+      color: rgba(0,0,0,.82);
+    }
+
+    .quiz-note{
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    #quizPanel .game-body{
+      display:flex;
+      flex-direction:column;
+      gap:16px;
+      width:100%;
+    }
+
+    #quizPanel .card{
+      width:100%;
+      max-width:100%;
+      box-sizing:border-box;
+    }
+
+    #quizPanel .quiz-main-card{
+      width:100%;
+      max-width:100%;
+      min-width:100%;
+      box-sizing:border-box;
+    }
+
+    #quizPanel .quiz-question-text{
+      width:100%;
+    }
+
+    #quizPanel .quiz-answers{
+      width:100%;
+      display:grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap:12px;
+    }
+
+    @media (max-width: 760px){
+      #quizPanel .quiz-answers{
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .story-card{
+      display:block;
+      margin-bottom:12px;
+    }
+  </style>
+</head>
+
+<body data-room-id="{{ room.id }}">
+
+<header class="header">
+  <div class="header-inner">
+    <div class="logo"><a href="/">SYNCPLAY</a></div>
+    <nav>
+      <a href="/">Главная</a>
+      <a href="/games" id="gamesLink" class="auth-only-link">Игры</a>
+      <button class="contact-btn" id="openAuth">Профиль</button>
+    </nav>
+  </div>
+</header>
+<section class="room-hero">
+  <div class="room-hero-overlay"></div>
+  <div class="room-hero-content">
+    <div class="room-hero-top">
+      <div>
+        <div class="room-breadcrumb">КОМНАТА</div>
+        <h1 class="room-title">Комната <span id="roomTitle">—</span></h1>
+        <div class="room-subtitle">
+          Игра: <b id="currentGameText">—</b> · Статус: <b id="gameStatusText">остановлена</b>
+          <span style="margin-left:10px;">· Ваша роль: <b id="myRoleText">—</b></span>
+          <span style="margin-left:10px;">· Фаза: <b id="phaseText">—</b></span>
+        </div>
+      </div>
+
+      <div class="room-controls">
+        <button class="primary-btn room-ctrl" id="btnStart">Старт</button>
+        <button class="primary-btn room-ctrl secondary" id="btnStop">Стоп</button>
+        <button class="primary-btn room-ctrl ghost" id="btnRestart">Заново</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<main class="room-layout">
+
+  <aside class="room-sidebar">
+    <div class="glass-card">
+      <div class="card-title">Выбор игры</div>
+
+      <label class="field-label" for="gameSelect">Игра</label>
+      <select class="field-input" id="gameSelect">
+        <option value="mafia">Мафия</option>
+        <option value="quiz">Квиз</option>
+        <option value="storytelling">Продолжи историю</option>
+        <option value="crocodile">Крокодил</option>
+      </select>
+
+      <button class="primary-btn w-100 mt-12" id="btnApplyGame">Применить игру</button>
+
+      <div class="hint mt-12">
+        Смена игры отправится всем участникам комнаты.
+      </div>
+    </div>
+
+    <div class="glass-card mt-16" id="quizTopicBox" style="display:none;">
+      <div class="card-title">Тема квиза</div>
+
+      <label class="field-label" for="quizTopicSelect">Выберите тему</label>
+      <select class="field-input" id="quizTopicSelect">
+        <option value="">Выберите тему…</option>
+      </select>
+
+      <button class="primary-btn w-100 mt-12" id="btnReloadTopics">Обновить темы</button>
+
+      <a href="/quiz-builder?room_id={{ room.id }}" class="about-link" style="display:inline-block; margin-top:14px;">
+        Создать свой квиз
+      </a>
+
+      <div class="hint mt-12" id="selectedTopicText">
+        Тема не выбрана
+      </div>
+    </div>
+
+    <div class="glass-card mt-16">
+      <div class="card-title">Участники</div>
+      <div class="participants" id="participantsList">
+        <div class="muted">пока пусто…</div>
+      </div>
+    </div>
+  </aside>
+
+  <section class="room-main">
+    <div class="glass-card room-game">
+      <div class="room-game-head">
+        <div>
+          <div class="card-title">Игровая зона</div>
+          <div class="hint" id="gameHint">Выберите игру слева и нажмите «Применить игру».</div>
+        </div>
+
+        <div class="room-mini-status">
+          <span class="pill" id="pillGame">Игра: —</span>
+          <span class="pill" id="pillStatus">Статус: остановлена</span>
+        </div>
+      </div>
+
+      <div class="room-game-canvas" id="gameCanvas">
+        <div class="game-panel">
+          <div class="phase-bg day" id="phaseBg"></div>
+
+          <!-- MAFIA -->
+          <div id="mafiaPanel">
+            <div class="game-top">
+              <div class="role-card">
+                <div class="role-icon" id="mainRoleIcon">🧑</div>
+                <div class="role-title role-civilian" id="mainRoleTitle">РОЛЬ НЕ ВЫДАНА</div>
+                <div class="role-sub" id="roleSubText">
+                  Нажмите «Старт» или «Начать игру», чтобы раздать роли и запустить фазы.
+                </div>
+
+                <div class="pill-row">
+                  <span class="pill" id="pillPhase">Фаза: <strong>—</strong></span>
+                  <span class="pill" id="pillTimer">Таймер: <strong>—</strong></span>
+                  <span class="pill" id="pillAlive">Статус: <strong>—</strong></span>
+                </div>
+
+                <div class="gameover" id="gameoverBox">
+                  <div class="go-title" id="goTitle">🏁 Игра окончена</div>
+                  <div class="go-sub" id="goSub">Победитель: —</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="game-body">
+              <div class="card quiz-main-card">
+                <div class="card-head">
+                  <div class="card-title">Живые игроки</div>
+                  <div class="card-title" style="opacity:.65" id="aliveCountText">—</div>
+                </div>
+                <div class="card-hint" id="aliveHint">Подождите, пока участники подключатся.</div>
+                <div class="alive-grid" id="aliveGrid"></div>
+              </div>
+
+              <div class="card">
+                <div class="card-head">
+                  <div class="card-title">Действия</div>
+                </div>
+
+                <div class="card-hint" id="actionHint">Игра не запущена</div>
+
+                <div style="margin-top:10px;">
+                  <label class="field-label" for="targetSelect">Цель</label>
+                  <select class="field-input" id="targetSelect">
+                    <option value="">Выберите игрока…</option>
+                  </select>
+                </div>
+
+                <div class="actions">
+                  <button class="primary-btn" id="btnKill">Убить</button>
+                  <button class="primary-btn secondary" id="btnCheck">Проверить</button>
+                  <button class="primary-btn ghost" id="btnHeal">Лечить</button>
+                  <button class="primary-btn" id="btnVote">Голосовать</button>
+                  <button class="primary-btn ghost" id="btnSkip">Пропустить</button>
+                  <button class="primary-btn" id="btnQuickStart" style="min-width: 180px;">Начать игру</button>
+                </div>
+
+                <div class="mini-note" id="privateInfo">
+                  Подсказка: ночью действуют роли, днём — голосование.
+                </div>
+
+                <div class="progress" id="nightProgress">
+                  <div id="nightProgressText"><strong>Прогресс ночи:</strong> —</div>
+                  <div class="bar"><div id="nightProgressBar"></div></div>
+                </div>
+
+                <div class="mafia-wrap" id="mafiaWrap">
+                  <div class="card-hint" style="margin-top: 12px;">
+                    <b>Чат мафии (ночью)</b> · <span id="mafiaTeamHint">Команда: —</span>
+                  </div>
+
+                  <div class="mafia-msgs" id="mafiaMsgs"></div>
+
+                  <form class="mafia-form" id="mafiaForm">
+                    <input class="field-input" id="mafiaInput" placeholder="Сообщение мафии…" autocomplete="off" />
+                    <button class="primary-btn" type="submit">Отправить</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- QUIZ -->
+          <div id="quizPanel" class="quiz-panel">
+            <div class="game-top">
+              <div class="role-card">
+                <div class="role-icon">🧠</div>
+                <div class="role-title role-civilian">КВИЗ</div>
+                <div class="role-sub" id="quizRoomSub">
+                  Выберите тему слева и нажмите «Старт», чтобы начать квиз.
+                </div>
+
+                <div class="pill-row">
+                  <span class="pill" id="quizTopicPill">Тема: <strong>—</strong></span>
+                  <span class="pill" id="quizQuestionPill">Вопрос: <strong>—</strong></span>
+                  <span class="pill" id="quizAnsweredPill">Ответили: <strong>—</strong></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="game-body">
+              <div class="card quiz-main-card">
+                <div class="quiz-topic-title" id="quizTopicTitle">Тема не выбрана</div>
+                <div class="card-hint">Отвечайте на вопросы вместе с командой.</div>
+
+                <div class="quiz-question-text" id="quizQuestionText">
+                  Здесь появится вопрос после старта квиза.
+                </div>
+
+                <div class="quiz-answers" id="quizAnswers"></div>
+
+                <div class="quiz-note" id="quizNote">
+                  После выбора темы ведущий комнаты может запустить игру.
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-head">
+                  <div class="card-title">Текущий счёт</div>
+                </div>
+                <div class="quiz-scores" id="quizScores"></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="storytellingPanel" class="quiz-panel" style="display:none;">
+  <div class="game-top">
+    <div class="role-card">
+      <div class="role-icon">✍️</div>
+      <div class="role-title role-civilian">ПРОДОЛЖИ ИСТОРИЮ</div>
+      <div class="role-sub" id="storyRoomSub">
+        В каждом раунде вы видите только последние 2 слова истории и пишете продолжение.
+      </div>
+
+      <div class="pill-row">
+        <span class="pill" id="storyRoundPill">Раунд: <strong>—</strong></span>
+        <span class="pill" id="storyProgressPill">Готово: <strong>—</strong></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="game-body">
+    <div class="card quiz-main-card" style="width:100%; max-width:100%;">
+      <div class="quiz-topic-title">Ваш фрагмент истории</div>
+      <div class="card-hint">
+        Продолжайте историю, увидев только последние два слова предыдущего фрагмента.
+      </div>
+
+      <div class="quiz-question-text" id="storyHintText" style="font-size:22px; margin-top:18px;">
+        Здесь появится подсказка после старта игры.
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:16px; flex-wrap:wrap;">
+        <div class="quiz-note" id="storyNote" style="margin:0;">
+          Нажмите «Старт», чтобы начать игру.
+        </div>
+        <div class="pill" id="storyTimerPill">Осталось: <strong>30s</strong></div>
+      </div>
+
+      <textarea
+        id="storyInput"
+        class="builder-textarea"
+        style="
+          width:100%;
+          max-width:100%;
+          min-height:180px;
+          margin-top:16px;
+          display:block;
+          box-sizing:border-box;
+          resize:vertical;
+          padding:16px;
+          border-radius:16px;
+          border:1px solid rgba(0,0,0,.12);
+          background: rgba(255,255,255,.86);
+          font-size:16px;
+          line-height:1.5;
+        "
+        placeholder="Напишите продолжение истории..."
+      ></textarea>
+
+      <button
+        class="primary-btn w-100 mt-12"
+        id="storySubmitBtn"
+        type="button"
+        style="margin-top:16px;"
+      >
+        Отправить фрагмент
+      </button>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Итоговые истории</div>
+      </div>
+      <div id="storyResults">
+        <div class="muted">После завершения игры здесь появятся полные истории.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+          <div id="crocodilePanel" class="quiz-panel" style="display:none;">
+  <div class="game-top">
+    <div class="role-card">
+      <div class="role-icon">🐊</div>
+      <div class="role-title role-civilian">КРОКОДИЛ</div>
+      <div class="role-sub" id="crocodileRoomSub">
+        Один игрок рисует фразу, остальные пытаются угадать её в чате.
+      </div>
+
+      <div class="pill-row">
+        <span class="pill" id="crocodileDrawerPill">Рисует: <strong>—</strong></span>
+        <span class="pill" id="crocodileRolePill">Роль: <strong>наблюдатель</strong></span>
+        <span class="pill" id="crocodileTimerPill">Раунд: <strong>120s</strong></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="game-body" style="display:block; width:100%;">
+  <div class="card quiz-main-card" style="width:100%; max-width:100%; min-width:100%; box-sizing:border-box;">      <div class="quiz-topic-title">Холст</div>
+      <div class="card-hint" id="crocodileHint">
+        После старта игры рисующий получит секретную фразу.
+      </div>
+
+      <div style="margin-top:14px; display:flex; gap:12px; flex-wrap:wrap; align-items:end;">
+        <div>
+          <label class="field-label">Инструмент</label>
+          <select id="drawTool" class="field-input">
+            <option value="pen">Кисть</option>
+            <option value="eraser">Ластик</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="field-label">Цвет кисти</label>
+          <input type="color" id="drawColor" class="field-input" value="#000000" style="width:80px; padding:8px;" />
+        </div>
+
+        <div>
+          <label class="field-label">Размер</label>
+          <input type="range" id="drawSize" min="2" max="40" value="4" />
+        </div>
+
+        <div>
+          <label class="field-label">Фон</label>
+          <input type="color" id="bgColor" class="field-input" value="#ffffff" style="width:80px; padding:8px;" />
+        </div>
+
+        <button class="primary-btn ghost" id="btnApplyBg" type="button">Сменить фон</button>
+        <button class="primary-btn secondary" id="btnClearCanvas" type="button">Очистить холст</button>
+      </div>
+
+      <div style="margin-top:14px;">
+        <canvas
+  id="crocodileCanvas"
+  width="1400"
+  height="620"
+  style="
+    width: 100%;
+    height: 620px;
+    max-width: 100%;
+    background: #ffffff;
+    border-radius: 16px;
+    border: 1px solid rgba(0,0,0,.08);
+    display: block;
+    touch-action: none;
+  "
+></canvas>
+      </div>
+
+      <div class="quiz-note" id="secretPhraseNote">
+        Секретная фраза появится здесь только у рисующего.
+      </div>
+    </div>
+  </div>
+</div>
+
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="room-chat">
+    <div class="glass-card chat-card">
+      <div class="chat-head">
+        <div class="card-title">Чат комнаты</div>
+        <div class="hint" id="wsStatus">Подключение…</div>
+      </div>
+
+      <div class="chat-messages" id="chatMessages"></div>
+
+      <form class="chat-form" id="chatForm">
+        <input class="chat-input" id="chatInput" placeholder="Напишите сообщение…" autocomplete="off" />
+        <button class="primary-btn chat-send" type="submit">Отправить</button>
+      </form>
+    </div>
+  </aside>
+
+</main>
+<script src="/static/js/auth_ui.js"></script>
+
+<script>
+window.addEventListener("load", () => {
+  const $ = (id) => document.getElementById(id);
+
+  const roomId =
+    (document.body.dataset.roomId || "").trim() ||
+    window.location.pathname.split("/").filter(Boolean).pop();
+
+  let ws = null;
+  let myClientId = null;
+
+  let me = { email: null, nickname: "Гость" };
+  let currentGame = "mafia";
+  let gameStatus = "stopped";
+  let currentPhase = "—";
+  let myRole = null;
+  let myAlive = true;
+
+  let participantsMap = {};
+  let aliveIds = new Set();
+
+  let timerInterval = null;
+  let timerEndsAt = null;
+
+  let quizSelectedOption = null;
+  let quizQuestionLocked = false;
+  let quizCurrentCorrect = null;
+
+  let crocodileIsDrawer = false;
+  let crocodileDrawerId = null;
+  let crocodileDrawerNickname = null;
+  let crocodileSecretPhrase = null;
+  let canvasInitialized = false;
+  let drawing = false;
+  let currentStrokePoints = [];
+  let crocodileBackground = "#ffffff";
+
+  const ROLE_LABEL = {
+    mafia: "МАФИЯ",
+    sheriff: "ШЕРИФ",
+    doctor: "ДОКТОР",
+    civilian: "МИРНЫЙ"
+  };
+
+  const ROLE_ICON = {
+    mafia: "🔪",
+    sheriff: "⭐",
+    doctor: "💊",
+    civilian: "🧑"
+  };
+
+  const GAME_LABEL = {
+    mafia: "Мафия",
+    quiz: "Квиз",
+    storytelling: "Продолжи историю",
+    crocodile: "Крокодил"
+  };
+
+  function escapeHtml(str) {
+    return (str || "").toString().replace(/[&<>"']/g, (m) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#039;"
+    })[m]);
+  }
+
+  function scrollGameToTop() {
+    const box = $("gameCanvas");
+    if (box) box.scrollTop = 0;
+  }
+
+  function addSystemMsg(text) {
+    const chat = $("chatMessages");
+    if (!chat) return;
+
+    const row = document.createElement("div");
+    row.className = "chat-row system";
+    row.innerHTML = `<div class="chat-bubble system">${escapeHtml(text)}</div>`;
+    chat.appendChild(row);
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+  function addUserMsg(nick, text) {
+    const chat = $("chatMessages");
+    if (!chat) return;
+
+    const row = document.createElement("div");
+    row.className = "chat-row user";
+    row.innerHTML = `
+      <div class="chat-bubble">
+        <div class="chat-who">${escapeHtml(nick)}</div>
+        <div class="chat-text">${escapeHtml(text)}</div>
+      </div>
+    `;
+    chat.appendChild(row);
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+  function setBgByPhase(phase) {
+    const bg = $("phaseBg");
+    if (!bg) return;
+    bg.classList.remove("day", "night");
+    bg.classList.add(phase === "night" ? "night" : "day");
+  }
+
+  function startTimer(endsAtIso) {
+    if (!endsAtIso) return;
+
+    timerEndsAt = new Date(endsAtIso);
+    if (isNaN(timerEndsAt.getTime())) {
+      timerEndsAt = new Date(endsAtIso + "Z");
+    }
+
+    if (timerInterval) clearInterval(timerInterval);
+
+    const tick = () => {
+      if (!timerEndsAt) {
+        if ($("pillTimer")) $("pillTimer").innerHTML = `Таймер: <strong>—</strong>`;
+        if ($("storyTimerPill")) $("storyTimerPill").innerHTML = `Осталось: <strong>—</strong>`;
+        if ($("crocodileTimerPill")) $("crocodileTimerPill").innerHTML = `Раунд: <strong>—</strong>`;
+        return;
+      }
+
+      const diff = Math.max(0, Math.floor((timerEndsAt - new Date()) / 1000));
+
+      if ($("pillTimer")) $("pillTimer").innerHTML = `Таймер: <strong>${diff}s</strong>`;
+      if ($("storyTimerPill")) $("storyTimerPill").innerHTML = `Осталось: <strong>${diff}s</strong>`;
+      if ($("crocodileTimerPill")) $("crocodileTimerPill").innerHTML = `Раунд: <strong>${diff}s</strong>`;
+
+      if (diff <= 0) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    };
+
+    tick();
+    timerInterval = setInterval(tick, 300);
+  }
+
+  async function loadQuizTopics() {
+    const sel = $("quizTopicSelect");
+    const selectedTopicText = $("selectedTopicText");
+    if (!sel) return;
+
+    try {
+      const res = await fetch(`/api/games/quiz/topics?room_id=${encodeURIComponent(roomId)}`);
+
+      if (!res.ok) {
+        console.error("Не удалось загрузить темы:", res.status);
+        sel.innerHTML = `<option value="">Не удалось загрузить темы</option>`;
+        return;
+      }
+
+      const topics = await res.json();
+
+      sel.innerHTML = `<option value="">Выберите тему…</option>`;
+
+      if (!Array.isArray(topics) || !topics.length) {
+        sel.innerHTML = `<option value="">Тем пока нет</option>`;
+        if (selectedTopicText) selectedTopicText.textContent = "Темы не найдены";
+        return;
+      }
+
+      topics.forEach((topic) => {
+        const opt = document.createElement("option");
+        opt.value = topic.id;
+        opt.textContent = `${topic.title} (${topic.question_count} вопросов)`;
+        sel.appendChild(opt);
+      });
+    } catch (e) {
+      console.error("loadQuizTopics error:", e);
+      sel.innerHTML = `<option value="">Ошибка загрузки тем</option>`;
+    }
+  }
+
+  function setGameUI(gameKey) {
+    currentGame = gameKey || "mafia";
+    const label = GAME_LABEL[currentGame] || currentGame;
+
+    if ($("currentGameText")) $("currentGameText").textContent = label;
+    if ($("pillGame")) $("pillGame").textContent = "Игра: " + label;
+    if ($("gameHint")) $("gameHint").textContent = `Текущая игра: «${label}». Можно сменить слева.`;
+    if ($("gameSelect")) $("gameSelect").value = currentGame;
+
+    if ($("quizTopicBox")) {
+      $("quizTopicBox").style.display = currentGame === "quiz" ? "block" : "none";
+    }
+
+    if ($("mafiaPanel")) $("mafiaPanel").style.display = currentGame === "mafia" ? "block" : "none";
+    if ($("quizPanel")) $("quizPanel").style.display = currentGame === "quiz" ? "block" : "none";
+    if ($("storytellingPanel")) $("storytellingPanel").style.display = currentGame === "storytelling" ? "block" : "none";
+    if ($("crocodilePanel")) $("crocodilePanel").style.display = currentGame === "crocodile" ? "block" : "none";
+
+    refreshActionAvailability();
+  }
+
+  function setStatusUI(status) {
+    gameStatus = status || "stopped";
+    const label = gameStatus === "running" ? "запущена" : "остановлена";
+    if ($("gameStatusText")) $("gameStatusText").textContent = label;
+    if ($("pillStatus")) $("pillStatus").textContent = "Статус: " + label;
+    refreshActionAvailability();
+  }
+
+  function setPhaseUI(phase) {
+    currentPhase = phase || "—";
+    if ($("phaseText")) $("phaseText").textContent = currentPhase;
+    if ($("pillPhase")) $("pillPhase").innerHTML = `Фаза: <strong>${escapeHtml(currentPhase)}</strong>`;
+    setBgByPhase(currentPhase);
+    refreshActionAvailability();
+  }
+
+  function roleSubtitle(role) {
+    if (!role) return "Нажмите «Старт», чтобы получить роль.";
+    if (role === "mafia") return "Ночью выбирайте жертву и общайтесь с мафией.";
+    if (role === "sheriff") return "Ночью проверяйте игроков. Результат видите только вы.";
+    if (role === "doctor") return "Ночью лечите игрока. Мирным нужна ваша помощь.";
+    return "Вы мирный. Обсуждайте и голосуйте днём, чтобы найти мафию.";
+  }
+
+  function setRoleUI(role) {
+    myRole = role;
+
+    const title = $("mainRoleTitle");
+    const iconEl = $("mainRoleIcon");
+    const sub = $("roleSubText");
+
+    if (!title || !iconEl || !sub) return;
+
+    title.className = "role-title";
+
+    const r = role || "civilian";
+    const label = ROLE_LABEL[r] || "РОЛЬ";
+    const icon = ROLE_ICON[r] || "🧑";
+
+    if (r === "mafia") title.classList.add("role-mafia");
+    else if (r === "sheriff") title.classList.add("role-sheriff");
+    else if (r === "doctor") title.classList.add("role-doctor");
+    else title.classList.add("role-civilian");
+
+    title.textContent = label;
+    iconEl.textContent = icon;
+    sub.textContent = roleSubtitle(role);
+
+    if ($("myRoleText")) $("myRoleText").textContent = label;
+
+    title.classList.remove("role-reveal");
+    void title.offsetWidth;
+    title.classList.add("role-reveal");
+
+    scrollGameToTop();
+  }
+
+  function setAliveUI(alive) {
+    myAlive = !!alive;
+    if ($("pillAlive")) {
+      $("pillAlive").innerHTML = `Статус: <strong>${myAlive ? "жив" : "мертв"}</strong>`;
+    }
+    refreshActionAvailability();
+  }
+
+  function showGameOver(winner, text) {
+    if ($("gameoverBox")) $("gameoverBox").style.display = "block";
+    if ($("goTitle")) $("goTitle").textContent = "🏁 Игра окончена";
+    if ($("goSub")) $("goSub").textContent = `Победитель: ${winner || "—"}${text ? " · " + text : ""}`;
+  }
+
+  function hideGameOver() {
+    if ($("gameoverBox")) $("gameoverBox").style.display = "none";
+  }
+
+  function renderParticipantsSidebar() {
+    const wrap = $("participantsList");
+    if (!wrap) return;
+
+    const ids = Object.keys(participantsMap || {});
+    wrap.innerHTML = "";
+
+    if (!ids.length) {
+      wrap.innerHTML = `<div class="muted">пока пусто…</div>`;
+      return;
+    }
+
+    const aliveKnown = aliveIds.size > 0;
+
+    ids.forEach((cid) => {
+      const nick = participantsMap[cid] || cid;
+      const alive = aliveKnown ? aliveIds.has(cid) : true;
+
+      const item = document.createElement("div");
+      item.className = "participant";
+      item.innerHTML = `
+        <div class="dot ${alive ? "" : "dead"}"></div>
+        <div>
+          ${escapeHtml(nick)}
+          ${alive ? "" : `<span class="muted" style="margin-left:6px;">(мертв)</span>`}
+        </div>
+      `;
+      wrap.appendChild(item);
+    });
+  }
+
+  function updateTargetSelect() {
+    const sel = $("targetSelect");
+    if (!sel) return;
+
+    const current = sel.value;
+    const ids = Object.keys(participantsMap || {});
+    const aliveKnown = aliveIds.size > 0;
+
+    const allowedIds = (aliveKnown ? ids.filter(cid => aliveIds.has(cid)) : ids)
+      .filter(cid => cid !== myClientId);
+
+    let html = `<option value="">Выберите игрока…</option>`;
+    allowedIds.forEach((cid) => {
+      const nick = participantsMap[cid] || cid;
+      html += `<option value="${escapeHtml(cid)}">${escapeHtml(nick)}</option>`;
+    });
+
+    sel.innerHTML = html;
+    if (current && allowedIds.includes(current)) {
+      sel.value = current;
+    }
+  }
+
+  function renderPlayers() {
+    const grid = $("aliveGrid");
+    const ids = Object.keys(participantsMap || {});
+    const aliveKnown = aliveIds.size > 0;
+
+    renderParticipantsSidebar();
+
+    if (!grid) {
+      updateTargetSelect();
+      return;
+    }
+
+    grid.innerHTML = "";
+
+    if (!ids.length) {
+      if ($("aliveHint")) $("aliveHint").textContent = "Пока нет игроков в комнате.";
+      if ($("aliveCountText")) $("aliveCountText").textContent = "—";
+      updateTargetSelect();
+      return;
+    }
+
+    const aliveCount = aliveKnown ? [...aliveIds].length : ids.length;
+
+    if ($("aliveHint")) $("aliveHint").textContent = "Выберите цель в списке и нажмите действие.";
+    if ($("aliveCountText")) $("aliveCountText").textContent = `${aliveCount}/${ids.length}`;
+
+    ids.forEach((cid) => {
+      const nick = participantsMap[cid] || cid;
+      const alive = aliveKnown ? aliveIds.has(cid) : true;
+
+      const chip = document.createElement("div");
+      chip.className = "player-chip";
+      chip.innerHTML = `
+        <div class="dot ${alive ? "" : "dead"}"></div>
+        <div class="pname">${escapeHtml(nick)}${alive ? "" : " (мертв)"}</div>
+      `;
+      grid.appendChild(chip);
+    });
+
+    updateTargetSelect();
+  }
+
+  function renderQuizScores(scores) {
+    const box = $("quizScores");
+    if (!box) return;
+
+    box.innerHTML = "";
+    const entries = Object.entries(scores || {});
+    if (!entries.length) {
+      box.innerHTML = `<div class="muted">Счёт появится после ответов игроков.</div>`;
+      return;
+    }
+
+    entries
+      .sort((a, b) => b[1] - a[1])
+      .forEach(([nick, score]) => {
+        const row = document.createElement("div");
+        row.className = "quiz-score-item";
+        row.textContent = `${nick}: ${score}`;
+        box.appendChild(row);
+      });
+  }
+
+  function renderQuizQuestion(payload) {
+    if (!payload) return;
+
+    quizSelectedOption = null;
+    quizQuestionLocked = false;
+    quizCurrentCorrect = null;
+
+    setGameUI("quiz");
+
+    if ($("myRoleText")) $("myRoleText").textContent = "участник";
+    if ($("quizRoomSub")) $("quizRoomSub").textContent = "Отвечайте на вопросы вместе с командой.";
+
+    if ($("quizQuestionText")) {
+      $("quizQuestionText").textContent = payload.question_text || "Вопрос не найден";
+    }
+
+    if ($("quizQuestionPill")) {
+      $("quizQuestionPill").innerHTML = `Вопрос: <strong>${payload.question_index || "—"}/${payload.total_questions || "—"}</strong>`;
+    }
+
+    if ($("quizAnsweredPill")) {
+      $("quizAnsweredPill").innerHTML = `Ответили: <strong>${payload.answered_count || 0}/${payload.total_players || 0}</strong>`;
+    }
+
+    const answersBox = $("quizAnswers");
+    if (!answersBox) return;
+
+    answersBox.innerHTML = "";
+
+    const options = payload.options || {
+      A: payload.option_a,
+      B: payload.option_b,
+      C: payload.option_c,
+      D: payload.option_d
+    };
+
+    Object.entries(options).forEach(([optionKey, optionText]) => {
+      if (!optionText) return;
+
+      const btn = document.createElement("button");
+      btn.className = "quiz-answer-btn";
+      btn.dataset.option = optionKey;
+      btn.innerHTML = `<b>${optionKey}.</b> ${escapeHtml(optionText)}`;
+
+      btn.addEventListener("click", () => {
+        if (quizQuestionLocked) return;
+
+        quizSelectedOption = optionKey;
+        quizQuestionLocked = true;
+
+        document.querySelectorAll(".quiz-answer-btn").forEach((el) => {
+          el.classList.remove("selected");
+        });
+
+        btn.classList.add("selected");
+
+        wsSend({
+          type: "quiz_answer",
+          option: optionKey
+        });
+      });
+
+      answersBox.appendChild(btn);
+    });
+
+    renderQuizScores(payload.scores || {});
+    scrollGameToTop();
+  }
+
+  function applyQuizReveal(payload) {
+    if (!payload) return;
+
+    quizCurrentCorrect = payload.correct_option || null;
+
+    document.querySelectorAll(".quiz-answer-btn").forEach((btn) => {
+      const option = btn.dataset.option;
+      btn.classList.remove("selected");
+
+      if (option === quizCurrentCorrect) {
+        btn.classList.add("correct");
+      }
+
+      if (quizSelectedOption && option === quizSelectedOption && quizSelectedOption !== quizCurrentCorrect) {
+        btn.classList.add("wrong");
+      }
+    });
+
+    renderQuizScores(payload.scores || {});
+  }
+
+  function renderQuizFinished(payload) {
+    setGameUI("quiz");
+    quizQuestionLocked = true;
+    if ($("myRoleText")) $("myRoleText").textContent = "участник";
+
+    if ($("quizQuestionText")) {
+      $("quizQuestionText").textContent = "Квиз завершён. Итоговый рейтинг игроков:";
+    }
+
+    if ($("quizQuestionPill")) {
+      $("quizQuestionPill").innerHTML = `Вопрос: <strong>завершён</strong>`;
+    }
+
+    if ($("quizAnsweredPill")) {
+      $("quizAnsweredPill").innerHTML = `Ответили: <strong>—</strong>`;
+    }
+
+    const ranking = payload.ranking || [];
+    const box = $("quizScores");
+    if (box) {
+      box.innerHTML = "";
+      ranking.forEach((item, index) => {
+        const row = document.createElement("div");
+        row.className = "quiz-score-item";
+        row.textContent = `${index + 1}. ${item.nickname} — ${item.score}/${payload.total_questions || 0}`;
+        box.appendChild(row);
+      });
+    }
+
+    const answersBox = $("quizAnswers");
+    if (answersBox) {
+      answersBox.innerHTML = `<div class="muted">Игра окончена.</div>`;
+    }
+  }
+
+  function renderStorytellingState(payload) {
+    setGameUI("storytelling");
+
+    if ($("myRoleText")) $("myRoleText").textContent = "АВТОР";
+    if ($("phaseText")) $("phaseText").textContent = "storytelling";
+
+    if ($("storyRoundPill")) {
+      $("storyRoundPill").innerHTML =
+        `Раунд: <strong>${payload.round_index || "—"}/${payload.total_rounds || "—"}</strong>`;
+    }
+
+    if ($("storyProgressPill")) {
+      $("storyProgressPill").innerHTML =
+        `Готово: <strong>${payload.submitted || 0}/${payload.total_players || 0}</strong>`;
+    }
+
+    if ($("storyResults")) {
+      $("storyResults").innerHTML = `<div class="muted">Полные истории появятся только после завершения всех раундов.</div>`;
+    }
+  }
+
+  function renderStorytellingPrivate(payload) {
+    setGameUI("storytelling");
+
+    if (payload.finished) {
+      return;
+    }
+
+    if ($("storyHintText")) {
+      const hint = (payload.hint_last_words || "").trim();
+      $("storyHintText").textContent = hint
+        ? `Последние 2 слова: ${hint}`
+        : "Это начало истории. Напишите первую фразу.";
+    }
+
+    if ($("storyNote")) {
+      $("storyNote").textContent = payload.can_submit
+        ? "У вас есть 30 секунд. Если ничего не отправите, ход будет пропущен."
+        : "Ваш фрагмент уже отправлен. Ждём окончания раунда.";
+    }
+
+    if ($("storyRoundPill")) {
+      $("storyRoundPill").innerHTML =
+        `Раунд: <strong>${payload.round_index || "—"}/${payload.total_rounds || "—"}</strong>`;
+    }
+
+    if ($("storyProgressPill")) {
+      $("storyProgressPill").innerHTML =
+        `Готово: <strong>${payload.submitted || 0}/${payload.total_players || 0}</strong>`;
+    }
+
+    if ($("storyInput")) $("storyInput").disabled = !payload.can_submit;
+    if ($("storySubmitBtn")) $("storySubmitBtn").disabled = !payload.can_submit;
+  }
+
+  function renderStorytellingFinished(payload) {
+    setGameUI("storytelling");
+
+    if ($("storyInput")) $("storyInput").disabled = true;
+    if ($("storySubmitBtn")) $("storySubmitBtn").disabled = true;
+
+    const box = $("storyResults");
+    if (!box) return;
+
+    const stories = Array.isArray(payload.stories) ? payload.stories : [];
+    if (!stories.length) {
+      box.innerHTML = `<div class="muted">Истории не найдены.</div>`;
+      return;
+    }
+
+    box.innerHTML = stories.map((story, index) => `
+      <div class="quiz-score-item story-card">
+        <div><b>История ${index + 1}</b> · начал(а): ${escapeHtml(story.owner_nickname || "Игрок")}</div>
+        <div style="margin-top:8px; line-height:1.6;">${escapeHtml(story.full_text || "")}</div>
+      </div>
+    `).join("");
+
+    if ($("storyNote")) {
+      $("storyNote").textContent = "Игра завершена. Ниже показаны полные версии всех историй.";
+    }
+  }
+
+  function refreshActionAvailability() {
+    const running = gameStatus === "running";
+    const canAct = running && myAlive;
+    const isMafia = myRole === "mafia";
+    const isSheriff = myRole === "sheriff";
+    const isDoctor = myRole === "doctor";
+    const isMafiaGame = currentGame === "mafia";
+
+    if ($("btnKill")) {
+      $("btnKill").style.display = isMafiaGame && running && isMafia ? "" : "none";
+      $("btnKill").disabled = !(isMafiaGame && canAct && isMafia && currentPhase === "night");
+    }
+    if ($("btnCheck")) {
+      $("btnCheck").style.display = isMafiaGame && running && isSheriff ? "" : "none";
+      $("btnCheck").disabled = !(isMafiaGame && canAct && isSheriff && currentPhase === "night");
+    }
+    if ($("btnHeal")) {
+      $("btnHeal").style.display = isMafiaGame && running && isDoctor ? "" : "none";
+      $("btnHeal").disabled = !(isMafiaGame && canAct && isDoctor && currentPhase === "night");
+    }
+    if ($("btnVote")) {
+      $("btnVote").style.display = isMafiaGame && running ? "" : "none";
+      $("btnVote").disabled = !(isMafiaGame && canAct && currentPhase === "day");
+    }
+    if ($("btnSkip")) {
+      $("btnSkip").style.display = isMafiaGame && running && myAlive ? "" : "none";
+      $("btnSkip").disabled = !(isMafiaGame && running && myAlive);
+    }
+
+    if ($("btnQuickStart")) {
+      $("btnQuickStart").style.display = currentGame === "mafia" ? "" : "none";
+    }
+
+    if ($("targetSelect")) {
+      $("targetSelect").parentElement.style.display = currentGame === "mafia" ? "" : "none";
+    }
+
+    if ($("privateInfo")) {
+      $("privateInfo").style.display = currentGame === "mafia" ? "" : "none";
+    }
+
+    if ($("nightProgress")) {
+      if (currentGame !== "mafia") $("nightProgress").style.display = "none";
+    }
+
+    if ($("mafiaWrap")) {
+      $("mafiaWrap").style.display =
+        isMafiaGame && running && myAlive && isMafia && currentPhase === "night" ? "" : "none";
+    }
+
+    if ($("actionHint")) {
+      if (currentGame === "quiz") {
+        $("actionHint").textContent = "Для квиза выберите тему слева и нажмите «Старт»";
+      } else if (currentGame === "storytelling") {
+        $("actionHint").textContent = "Для игры «Продолжи историю» нажмите «Старт» и отправляйте фрагменты";
+      } else if (currentGame === "crocodile") {
+        $("actionHint").textContent = "Для Крокодила нажмите «Старт». Один игрок будет рисовать, остальные — угадывать в чате";
+      } else if (!running) {
+        $("actionHint").textContent = "Игра не запущена";
+      } else if (!myAlive) {
+        $("actionHint").textContent = "Вы мертвы — действия недоступны";
+      } else {
+        $("actionHint").textContent = currentPhase === "night" ? "Ночь: роли действуют" : "День: голосование";
+      }
+    }
+  }
+
+  function showNightProgress(text, pct) {
+    if ($("nightProgress")) $("nightProgress").style.display = "block";
+    if ($("nightProgressText")) $("nightProgressText").innerHTML = "<strong>Прогресс ночи:</strong> " + escapeHtml(text || "—");
+    if ($("nightProgressBar")) $("nightProgressBar").style.width = `${Math.max(0, Math.min(100, pct || 0))}%`;
+  }
+
+  function hideNightProgress() {
+    if ($("nightProgress")) $("nightProgress").style.display = "none";
+    if ($("nightProgressBar")) $("nightProgressBar").style.width = "0%";
+  }
+
+  function appendMafiaMsg(nick, text) {
+    const box = $("mafiaMsgs");
+    if (!box) return;
+
+    const row = document.createElement("div");
+    row.className = "mafia-row";
+    row.innerHTML = `<b>${escapeHtml(nick || "мафия")}:</b> ${escapeHtml(text || "")}`;
+    box.appendChild(row);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  async function loadMe() {
+    const token = localStorage.getItem("access_token");
+    const gamesLink = $("gamesLink");
+
+    if (!token) {
+      me = { email: null, nickname: "Гость" };
+      if (gamesLink) gamesLink.style.display = "none";
+      return;
+    }
+
+    try {
+      const res = await fetch("/auth/me", {
+        headers: { "Authorization": "Bearer " + token }
+      });
+
+      if (!res.ok) {
+        me = { email: null, nickname: "Гость" };
+        return;
+      }
+
+      const data = await res.json();
+      me.email = data.email || null;
+      me.nickname = data.nickname || data.email || "Пользователь";
+
+      if (gamesLink) gamesLink.style.display = "";
+    } catch (e) {
+      console.error("loadMe error:", e);
+      me = { email: null, nickname: "Гость" };
+    }
+  }
+
+  async function loadRoomInfo() {
+    try {
+      const res = await fetch(`/api/rooms/${roomId}`);
+      if (!res.ok) {
+        if ($("roomTitle")) $("roomTitle").textContent = roomId;
+        return;
+      }
+      const room = await res.json();
+      if ($("roomTitle")) $("roomTitle").textContent = room.name || roomId;
+      if (room.game) {
+        setGameUI(room.game);
+      }
+    } catch (e) {
+      if ($("roomTitle")) $("roomTitle").textContent = roomId;
+    }
+  }
+
+  function wsSend(payload) {
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      addSystemMsg("WS не подключен. Обновите страницу.");
+      return;
+    }
+    ws.send(JSON.stringify(payload));
+  }
+
+  function getCanvasCtx() {
+    const canvas = $("crocodileCanvas");
+    if (!canvas) return null;
+    return canvas.getContext("2d");
+  }
+
+  function setCanvasBackground(color) {
+    const canvas = $("crocodileCanvas");
+    const ctx = getCanvasCtx();
+    if (!canvas || !ctx) return;
+
+    crocodileBackground = color || "#ffffff";
+
+    ctx.save();
+    ctx.globalCompositeOperation = "source-over";
+    ctx.fillStyle = crocodileBackground;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.restore();
+
+    canvas.dataset.bg = crocodileBackground;
+    canvas.style.background = crocodileBackground;
+
+    if ($("bgColor")) $("bgColor").value = crocodileBackground;
+  }
+
+  function clearCanvasLocal(bgColor = "#ffffff") {
+    const canvas = $("crocodileCanvas");
+    const ctx = getCanvasCtx();
+    if (!canvas || !ctx) return;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    setCanvasBackground(bgColor);
+  }
+
+  function drawStrokeLocal(stroke) {
+    const canvas = $("crocodileCanvas");
+    const ctx = getCanvasCtx();
+    if (!canvas || !ctx || !stroke || !Array.isArray(stroke.points) || stroke.points.length < 2) return;
+
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.lineWidth = Number(stroke.size || 4);
+
+    if (stroke.tool === "eraser") {
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.strokeStyle = "rgba(0,0,0,1)";
+    } else {
+      ctx.globalCompositeOperation = "source-over";
+      ctx.strokeStyle = stroke.color || "#000000";
+    }
+
+    ctx.beginPath();
+    ctx.moveTo(stroke.points[0].x, stroke.points[0].y);
+    for (let i = 1; i < stroke.points.length; i++) {
+      ctx.lineTo(stroke.points[i].x, stroke.points[i].y);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function pointerPosOnCanvas(e) {
+    const canvas = $("crocodileCanvas");
+    if (!canvas) return null;
+
+    const rect = canvas.getBoundingClientRect();
+    const clientX = e.clientX ?? (e.touches && e.touches[0]?.clientX);
+    const clientY = e.clientY ?? (e.touches && e.touches[0]?.clientY);
+
+    if (clientX == null || clientY == null) return null;
+
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+
+    return {
+      x: (clientX - rect.left) * scaleX,
+      y: (clientY - rect.top) * scaleY,
+    };
+  }
+
+  function renderCrocodileState(payload) {
+    if (!payload) return;
+
+    setGameUI("crocodile");
+    crocodileDrawerId = payload.drawer_id || null;
+    crocodileDrawerNickname = payload.drawer_nickname || "—";
+    crocodileBackground = payload.background || "#ffffff";
+
+    if ($("crocodileDrawerPill")) {
+      $("crocodileDrawerPill").innerHTML = `Рисует: <strong>${escapeHtml(crocodileDrawerNickname)}</strong>`;
+    }
+
+    clearCanvasLocal(crocodileBackground);
+
+    const strokes = Array.isArray(payload.strokes) ? payload.strokes : [];
+    strokes.forEach(drawStrokeLocal);
+  }
+
+  function renderCrocodilePrivate(payload) {
+    if (!payload) return;
+
+    crocodileIsDrawer = !!payload.is_drawer;
+    crocodileSecretPhrase = payload.secret_phrase || null;
+
+    if ($("crocodileRolePill")) {
+      $("crocodileRolePill").innerHTML = `Роль: <strong>${crocodileIsDrawer ? "рисующий" : "угадывающий"}</strong>`;
+    }
+
+    if ($("secretPhraseNote")) {
+      $("secretPhraseNote").textContent = crocodileIsDrawer
+        ? `Ваша фраза: ${crocodileSecretPhrase || "—"}`
+        : "Вы не видите загаданную фразу. Пишите догадки в чат.";
+    }
+
+    if ($("crocodileHint")) {
+      $("crocodileHint").textContent = crocodileIsDrawer
+        ? "Вы рисуете фразу на холсте. Остальные пытаются угадать её в чате."
+        : `Рисует игрок: ${payload.drawer_nickname || "—"}. Смотрите на холст и угадывайте в чате.`;
+    }
+
+    const controls = ["drawTool", "drawColor", "drawSize", "bgColor", "btnApplyBg", "btnClearCanvas"];
+    controls.forEach((id) => {
+      const el = $(id);
+      if (el) el.disabled = !crocodileIsDrawer;
+    });
+  }
+
+  function renderCrocodileFinished(payload) {
+    if ($("secretPhraseNote")) {
+      if (payload.timeout) {
+        $("secretPhraseNote").textContent = `Время вышло. Фраза была: ${payload.secret_phrase || "—"}`;
+      } else {
+        $("secretPhraseNote").textContent = `Фраза угадана: ${payload.secret_phrase || "—"}. Победил(а): ${payload.winner_nickname || "—"}`;
+      }
+    }
+  }
+
+  function initCrocodileCanvas() {
+    if (canvasInitialized) return;
+
+    const canvas = $("crocodileCanvas");
+    if (!canvas) return;
+
+    clearCanvasLocal("#ffffff");
+
+    const startDraw = (e) => {
+      if (!crocodileIsDrawer || currentGame !== "crocodile" || gameStatus !== "running") return;
+      const p = pointerPosOnCanvas(e);
+      if (!p) return;
+
+      drawing = true;
+      currentStrokePoints = [p];
+      e.preventDefault();
+    };
+
+    const moveDraw = (e) => {
+      if (!drawing || !crocodileIsDrawer || currentGame !== "crocodile" || gameStatus !== "running") return;
+      const p = pointerPosOnCanvas(e);
+      if (!p) return;
+
+      currentStrokePoints.push(p);
+
+      const previewStroke = {
+        tool: $("drawTool")?.value || "pen",
+        color: $("drawColor")?.value || "#000000",
+        size: Number($("drawSize")?.value || 4),
+        points: currentStrokePoints.slice(-2),
+      };
+      drawStrokeLocal(previewStroke);
+      e.preventDefault();
+    };
+
+    const endDraw = (e) => {
+      if (!drawing) return;
+      drawing = false;
+
+      if (!crocodileIsDrawer || currentGame !== "crocodile" || gameStatus !== "running") {
+        currentStrokePoints = [];
+        return;
+      }
+
+      if (currentStrokePoints.length < 2) {
+        currentStrokePoints = [];
+        return;
+      }
+
+      wsSend({
+        type: "crocodile_draw",
+        tool: $("drawTool")?.value || "pen",
+        color: $("drawColor")?.value || "#000000",
+        size: Number($("drawSize")?.value || 4),
+        points: currentStrokePoints
+      });
+
+      currentStrokePoints = [];
+      e.preventDefault();
+    };
+
+    canvas.addEventListener("mousedown", startDraw);
+    canvas.addEventListener("mousemove", moveDraw);
+    window.addEventListener("mouseup", endDraw);
+
+    canvas.addEventListener("touchstart", startDraw, { passive: false });
+    canvas.addEventListener("touchmove", moveDraw, { passive: false });
+    window.addEventListener("touchend", endDraw, { passive: false });
+
+    $("btnClearCanvas")?.addEventListener("click", () => {
+      if (!crocodileIsDrawer) return;
+      wsSend({ type: "crocodile_clear" });
+    });
+
+    $("btnApplyBg")?.addEventListener("click", () => {
+      if (!crocodileIsDrawer) return;
+      wsSend({
+        type: "crocodile_set_background",
+        background: $("bgColor")?.value || "#ffffff",
+      });
+    });
+
+    canvasInitialized = true;
+  }
+
+  function connectWS() {
+    try {
+      const proto = location.protocol === "https:" ? "wss" : "ws";
+      const url = `${proto}://${location.host}/ws/rooms/${roomId}`;
+      console.log("WS CONNECT:", url);
+
+      ws = new WebSocket(url);
+      window.roomWS = ws;
+
+      ws.onopen = () => {
+        console.log("WS OPEN");
+        if ($("wsStatus")) $("wsStatus").textContent = "Онлайн ✅";
+        addSystemMsg("Вы подключились к комнате.");
+        wsSend({ type: "hello", nickname: me.nickname || "Гость", email: me.email });
+      };
+
+      ws.onclose = () => {
+        console.log("WS CLOSED");
+        if ($("wsStatus")) $("wsStatus").textContent = "Оффлайн ❌";
+        addSystemMsg("Соединение потеряно. Обновите страницу.");
+      };
+
+      ws.onerror = (e) => {
+        console.error("WS ERROR:", e);
+        if ($("wsStatus")) $("wsStatus").textContent = "Ошибка соединения";
+      };
+
+      ws.onmessage = (event) => {
+        let msg = null;
+        try {
+          msg = JSON.parse(event.data);
+        } catch {
+          return;
+        }
+
+        console.log("WS MESSAGE:", msg);
+
+        if (msg.type === "chat") addUserMsg(msg.nickname, msg.text);
+        if (msg.type === "system") addSystemMsg(msg.text || "");
+
+        if (msg.type === "storytelling_progress") {
+          if ($("storyProgressPill")) {
+            $("storyProgressPill").innerHTML =
+              `Готово: <strong>${msg.submitted || 0}/${msg.total_players || 0}</strong>`;
+          }
+
+          if ($("storyNote")) {
+            $("storyNote").textContent = "Фрагмент отправлен. Ждём завершения раунда…";
+          }
+
+          if ($("storyInput")) $("storyInput").disabled = true;
+          if ($("storySubmitBtn")) $("storySubmitBtn").disabled = true;
+        }
+
+        if (msg.type === "chat_history" && Array.isArray(msg.list)) {
+          msg.list.forEach((m) => {
+            if (m.type === "system") addSystemMsg(m.text || "");
+            else addUserMsg(m.nickname, m.text);
+          });
+        }
+
+        if (msg.type === "you") {
+          myClientId = msg.id || null;
+          if (msg.nickname) me.nickname = msg.nickname;
+          updateTargetSelect();
+        }
+
+        if (msg.type === "room_info") {
+          if (msg.name && $("roomTitle")) $("roomTitle").textContent = msg.name;
+          if (msg.game) setGameUI(msg.game);
+          if (msg.status) setStatusUI(msg.status);
+
+          if (msg.quiz_topic_title && $("selectedTopicText")) {
+            $("selectedTopicText").textContent = "Выбрана тема: " + msg.quiz_topic_title;
+            if ($("quizTopicTitle")) $("quizTopicTitle").textContent = msg.quiz_topic_title;
+            if ($("quizTopicPill")) $("quizTopicPill").innerHTML = `Тема: <strong>${escapeHtml(msg.quiz_topic_title)}</strong>`;
+          }
+          if (msg.quiz_topic_id && $("quizTopicSelect")) {
+            $("quizTopicSelect").value = String(msg.quiz_topic_id);
+          }
+        }
+
+        if (msg.type === "participants") {
+          const map = msg.list || msg.map || msg.participants;
+          participantsMap = (map && typeof map === "object") ? map : {};
+          renderPlayers();
+        }
+
+        if (msg.type === "alive") {
+          const list = Array.isArray(msg.list) ? msg.list : [];
+          aliveIds = new Set(list);
+
+          if (myClientId) {
+            setAliveUI(aliveIds.size ? aliveIds.has(myClientId) : true);
+          }
+
+          renderPlayers();
+        }
+
+        if (msg.type === "game_status") {
+          setStatusUI(msg.status);
+          if (msg.status !== "running") hideNightProgress();
+          else hideGameOver();
+        }
+
+        if (msg.type === "phase") {
+          setPhaseUI(msg.phase);
+          if (msg.phase !== "night") hideNightProgress();
+        }
+
+        if (msg.type === "your_role") {
+          setRoleUI(msg.role);
+        }
+
+        if (msg.type === "game_changed") {
+          setGameUI(msg.game);
+          hideGameOver();
+        }
+
+        if (msg.type === "timer_start" && msg.ends_at) {
+          startTimer(msg.ends_at);
+        }
+
+        if (msg.type === "quiz_topic_selected") {
+          if ($("selectedTopicText")) {
+            $("selectedTopicText").textContent = "Выбрана тема: " + (msg.title || "—");
+          }
+          if ($("quizTopicTitle")) {
+            $("quizTopicTitle").textContent = msg.title || "Квиз";
+          }
+          if ($("quizTopicPill")) {
+            $("quizTopicPill").innerHTML = `Тема: <strong>${escapeHtml(msg.title || "—")}</strong>`;
+          }
+          if ($("quizTopicSelect")) {
+            $("quizTopicSelect").value = String(msg.topic_id || "");
+          }
+        }
+
+        if (msg.type === "quiz_state") {
+          if (msg.payload?.type === "quiz_finished") {
+            renderQuizFinished(msg.payload);
+          } else {
+            renderQuizQuestion(msg.payload);
+          }
+        }
+
+        if (msg.type === "quiz_question") {
+          renderQuizQuestion(msg);
+        }
+
+        if (msg.type === "quiz_progress") {
+          if ($("quizAnsweredPill")) {
+            $("quizAnsweredPill").innerHTML = `Ответили: <strong>${msg.answered}/${msg.total}</strong>`;
+          }
+        }
+
+        if (msg.type === "quiz_reveal") {
+          applyQuizReveal(msg);
+        }
+
+        if (msg.type === "quiz_finished") {
+          renderQuizFinished(msg);
+        }
+
+        if (msg.type === "storytelling_state") {
+          renderStorytellingState(msg);
+        }
+
+        if (msg.type === "storytelling_private") {
+          renderStorytellingPrivate(msg);
+        }
+
+        if (msg.type === "storytelling_finished") {
+          renderStorytellingFinished(msg);
+        }
+
+        if (msg.type === "night_progress") {
+          const mafia_done = Number(msg.mafia_done || 0);
+          const mafia_needed = Number(msg.mafia_needed || 0);
+          const doc_done = Number(msg.doctor_done || 0);
+          const doc_needed = Number(msg.doctor_needed || 0);
+          const sh_done = Number(msg.sheriff_done || 0);
+          const sh_needed = Number(msg.sheriff_needed || 0);
+
+          const parts = [];
+          if (mafia_needed) parts.push(`Мафия ${mafia_done}/${mafia_needed}`);
+          if (doc_needed) parts.push(`Доктор ${doc_done}/${doc_needed}`);
+          if (sh_needed) parts.push(`Шериф ${sh_done}/${sh_needed}`);
+
+          const neededTotal = mafia_needed + doc_needed + sh_needed;
+          const doneTotal = mafia_done + doc_done + sh_done;
+          const pct = neededTotal ? Math.round(doneTotal * 100 / neededTotal) : 0;
+
+          showNightProgress(parts.join(" · "), pct);
+        }
+
+        if (msg.type === "mafia_team") {
+          const list = Array.isArray(msg.list) ? msg.list : [];
+          if ($("mafiaTeamHint")) $("mafiaTeamHint").textContent = "Команда: " + (list.length ? list.join(", ") : "—");
+        }
+
+        if (msg.type === "mafia_chat") {
+          appendMafiaMsg(msg.nickname || "мафия", msg.text || "");
+        }
+
+        if (msg.type === "sheriff_result") {
+          addSystemMsg(`⭐ Шериф: ${msg.target_nick || msg.target || ""} — ${msg.text || ""}`);
+        }
+
+        if (msg.type === "doctor_healed") {
+          addSystemMsg(`🩺 Доктор: вы выбрали лечение — ${msg.target_nick || "—"}`);
+        }
+
+        if (msg.type === "game_over") {
+          const winner = (msg.winner || "—").toString();
+          const text = (msg.text || "").toString();
+          showGameOver(winner, text);
+          setStatusUI("stopped");
+          refreshActionAvailability();
+          scrollGameToTop();
+        }
+
+        if (msg.type === "crocodile_state") {
+          renderCrocodileState(msg);
+        }
+
+        if (msg.type === "crocodile_private") {
+          renderCrocodilePrivate(msg);
+        }
+
+        if (msg.type === "crocodile_draw") {
+          drawStrokeLocal(msg.stroke);
+        }
+
+        if (msg.type === "crocodile_clear") {
+          clearCanvasLocal(msg.background || crocodileBackground || "#ffffff");
+        }
+
+        if (msg.type === "crocodile_set_background") {
+          crocodileBackground = msg.background || "#ffffff";
+          setCanvasBackground(crocodileBackground);
+        }
+
+        if (msg.type === "crocodile_finished") {
+          renderCrocodileFinished(msg);
+        }
+      };
+    } catch (e) {
+      console.error("connectWS failed", e);
+      addSystemMsg("Ошибка запуска WebSocket.");
+    }
+  }
+
+  if ($("btnApplyGame")) {
+    $("btnApplyGame").addEventListener("click", () => {
+      const game = $("gameSelect")?.value || "mafia";
+      wsSend({ type: "change_game", game });
+    });
+  }
+
+  if ($("btnReloadTopics")) {
+    $("btnReloadTopics").addEventListener("click", loadQuizTopics);
+  }
+
+  if ($("quizTopicSelect")) {
+    $("quizTopicSelect").addEventListener("change", () => {
+      const sel = $("quizTopicSelect");
+      const topicId = Number(sel.value || 0);
+
+      if (!topicId) {
+        if ($("selectedTopicText")) $("selectedTopicText").textContent = "Тема не выбрана";
+        return;
+      }
+
+      const selectedText = sel.options[sel.selectedIndex]?.textContent || "Тема выбрана";
+      if ($("selectedTopicText")) {
+        $("selectedTopicText").textContent = "Выбрана тема: " + selectedText;
+      }
+
+      wsSend({ type: "quiz_set_topic", topic_id: topicId });
+    });
+  }
+
+  if ($("btnStart")) {
+    $("btnStart").addEventListener("click", () => {
+      scrollGameToTop();
+      wsSend({ type: "control", action: "start" });
+    });
+  }
+
+  if ($("btnQuickStart")) {
+    $("btnQuickStart").addEventListener("click", () => {
+      scrollGameToTop();
+      wsSend({ type: "control", action: "start" });
+    });
+  }
+
+  if ($("btnStop")) {
+    $("btnStop").addEventListener("click", () => wsSend({ type: "control", action: "stop" }));
+  }
+
+  if ($("btnRestart")) {
+    $("btnRestart").addEventListener("click", () => wsSend({ type: "control", action: "restart" }));
+  }
+
+  if ($("btnSkip")) {
+    $("btnSkip").addEventListener("click", () => wsSend({ type: "role_skip" }));
+  }
+
+  if ($("storySubmitBtn")) {
+    $("storySubmitBtn").addEventListener("click", () => {
+      const text = ($("storyInput")?.value || "").trim();
+      if (!text) {
+        addSystemMsg("Введите продолжение истории.");
+        return;
+      }
+
+      wsSend({ type: "storytelling_submit", text });
+      $("storyInput").value = "";
+    });
+  }
+
+  if ($("chatForm")) {
+    $("chatForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = $("chatInput");
+      const text = (input?.value || "").trim();
+      if (!text) return;
+      input.value = "";
+      wsSend({ type: "chat", text, nickname: me.nickname });
+    });
+  }
+
+  if ($("mafiaForm")) {
+    $("mafiaForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = $("mafiaInput");
+      const text = (input?.value || "").trim();
+      if (!text) return;
+      input.value = "";
+      wsSend({ type: "mafia_chat", text });
+    });
+  }
+
+  function getTargetOrWarn() {
+    const cid = ($("targetSelect")?.value || "").trim();
+    if (!cid) {
+      addSystemMsg("Выберите игрока в поле «Цель».");
+      return null;
+    }
+    return cid;
+  }
+
+  if ($("btnKill")) {
+    $("btnKill").addEventListener("click", () => {
+      const t = getTargetOrWarn();
+      if (!t) return;
+      wsSend({ type: "mafia_kill", target: t });
+    });
+  }
+
+  if ($("btnCheck")) {
+    $("btnCheck").addEventListener("click", () => {
+      const t = getTargetOrWarn();
+      if (!t) return;
+      wsSend({ type: "mafia_check", target: t });
+    });
+  }
+
+  if ($("btnHeal")) {
+    $("btnHeal").addEventListener("click", () => {
+      const t = getTargetOrWarn();
+      if (!t) return;
+      wsSend({ type: "mafia_heal", target: t });
+    });
+  }
+
+  if ($("btnVote")) {
+    $("btnVote").addEventListener("click", () => {
+      const t = getTargetOrWarn();
+      if (!t) return;
+      wsSend({ type: "mafia_vote", target: t });
+    });
+  }
+
+  setGameUI("mafia");
+  setStatusUI("stopped");
+  setPhaseUI("—");
+  setRoleUI(null);
+  setAliveUI(true);
+  hideNightProgress();
+  hideGameOver();
+  renderQuizScores({});
+  initCrocodileCanvas();
+
+  (async () => {
+    await loadMe();
+    await loadRoomInfo();
+    await loadQuizTopics();
+    connectWS();
+  })();
+});
+</script>
+
+<div class="modal-backdrop" id="authModal" aria-hidden="true">
+  <div class="modal">
+    <button class="modal-close" id="closeAuth" aria-label="Закрыть">×</button>
+
+    <div class="modal-header">
+      <div class="modal-title">SyncPlay</div>
+      <div class="modal-subtitle">Вход или регистрация</div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" id="tabRegister" type="button">Регистрация</button>
+      <button class="tab" id="tabLogin" type="button">Вход</button>
+    </div>
+
+    <form id="registerForm" class="auth-form">
+      <input class="auth-input" type="email" id="regEmail" placeholder="Email" required />
+      <input class="auth-input" type="text" id="regNick" placeholder="Ник" minlength="3" required />
+      <input class="auth-input" type="password" id="regPassword" placeholder="Пароль" minlength="6" required />
+      <button class="primary-btn auth-submit" type="submit">Зарегистрироваться</button>
+      <div class="auth-msg" id="regMsg"></div>
+    </form>
+
+    <form id="loginForm" class="auth-form hidden">
+      <input class="auth-input" type="email" id="logEmail" placeholder="Email" required />
+      <input class="auth-input" type="password" id="logPassword" placeholder="Пароль" required />
+      <button class="primary-btn auth-submit" type="submit">Войти</button>
+      <div class="auth-msg" id="logMsg"></div>
+    </form>
+  </div>
+</div>
+
+<div class="drawer-backdrop" id="profileBackdrop" aria-hidden="true">
+  <aside class="drawer" id="profileDrawer">
+    <div class="drawer-header">
+      <div class="drawer-title">Профиль</div>
+      <button class="drawer-close" id="closeProfile" aria-label="Закрыть">×</button>
+    </div>
+
+    <div class="drawer-body">
+      <div class="profile-row">
+        <div class="profile-label">Ник</div>
+        <div class="profile-value" id="profileNick">—</div>
+      </div>
+
+      <div class="profile-row">
+        <div class="profile-label">Email</div>
+        <div class="profile-value" id="profileEmail">—</div>
+      </div>
+
+      <button
+        class="primary-btn"
+        id="logoutBtn"
+        style="width:100%; border-radius:10px; margin-top:16px;"
+      >
+        Выйти
+      </button>
+    </div>
+  </aside>
+</div>
+
+</body>
+</html>

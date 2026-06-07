@@ -1,0 +1,163 @@
+<!--games.html-->
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>SyncPlay — Игры</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <div class="logo"><a href="/">SYNCPLAY</a></div>
+    <nav>
+      <a href="/">Главная</a>
+      <a href="/games" id="gamesLink" class="auth-only-link">Игры</a>
+      <button class="contact-btn" id="openAuth">Профиль</button>
+    </nav>
+  </div>
+</header>
+<section class="games-hero">
+  <div class="games-hero-overlay"></div>
+  <div class="games-hero-content">
+    <h1>Игры для тимбилдинга</h1>
+    <p>Выберите игру и начните играть!</p>
+  </div>
+</section>
+
+<main class="games-layout">
+  <!-- LEFT: games grid -->
+  <section class="games-main">
+    <div class="games-title">
+      <span class="games-kicker">ИГРЫ ДЛЯ ТИМБИЛДИНГА</span>
+      <h2>Выберите идеальные игры для вашей команды</h2>
+    </div>
+
+    <div class="games-grid">
+      <article class="game-card" data-game="mafia">
+        <img src="/static/images/imggames/mafia.jpg" alt="Игра мафия">
+        <h3>Мафия</h3>
+        <p>Классическая командная игра.</p>
+        <button class="game-link">Создать комнату</button>
+      </article>
+
+      <article class="game-card" data-game="quiz">
+        <img src="/static/images/imggames/quiz.jpg" alt="Квиз">
+        <h3>Квиз</h3>
+        <p>Забавный тест на знания.</p>
+        <button class="game-link">Создать комнату</button>
+      </article>
+
+      <article class="game-card" data-game="storytelling">
+        <img src="/static/images/imggames/history.jpg" alt="Продолжи историю">
+        <h3>Продолжи историю</h3>
+        <p>Креативная игра для всех.</p>
+        <button class="game-link">Создать комнату</button>
+      </article>
+
+      <article class="game-card" data-game="crocodile">
+        <img src="/static/images/imggames/krocodile.jpg" alt="Крокодил">
+        <h3>Крокодил</h3>
+        <p>Покажи слово без слов — командный драйв.</p>
+        <button class="game-link">Создать комнату</button>
+      </article>
+    </div>
+  </section>
+
+  <!-- RIGHT: sidebar -->
+  <aside class="rooms-sidebar">
+    <div class="sidebar-card">
+      <div class="sidebar-title">Комнаты</div>
+      <div class="sidebar-subtitle">Войти по коду или создать новую</div>
+
+      <div class="sidebar-block">
+        <label class="sidebar-label" for="roomCode">Код комнаты</label>
+        <div class="sidebar-row">
+          <input id="roomCode" class="sidebar-input" placeholder="Вставьте room_id" />
+          <button id="joinRoomBtn" class="sidebar-btn">Войти</button>
+        </div>
+        <div class="sidebar-hint">Если у вас есть код от коллег — вставьте и нажмите “Войти”.</div>
+      </div>
+
+      <div class="sidebar-block">
+        <label class="sidebar-label" for="roomName">Название комнаты</label>
+        <input id="roomName" class="sidebar-input" placeholder="Например: Отдел маркетинга" />
+        <button id="createRoomBtn" class="sidebar-btn primary">Создать комнату</button>
+        <div class="sidebar-msg" id="roomMsg"></div>
+      </div>
+    </div>
+
+    <div class="sidebar-card">
+      <div class="sidebar-title">Активные комнаты</div>
+      <div class="rooms-list" id="roomsList"></div>
+      <button id="refreshRoomsBtn" class="sidebar-btn ghost">Обновить</button>
+    </div>
+  </aside>
+</main>
+
+<script src="/static/js/auth_ui.js"></script>
+<script src="/static/js/games.js"></script>
+
+<div class="modal-backdrop" id="authModal" aria-hidden="true">
+  <div class="modal">
+    <button class="modal-close" id="closeAuth" aria-label="Закрыть">×</button>
+
+    <div class="modal-header">
+      <div class="modal-title">SyncPlay</div>
+      <div class="modal-subtitle">Вход или регистрация</div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" id="tabRegister" type="button">Регистрация</button>
+      <button class="tab" id="tabLogin" type="button">Вход</button>
+    </div>
+
+    <form id="registerForm" class="auth-form">
+      <input class="auth-input" type="email" id="regEmail" placeholder="Email" required />
+      <input class="auth-input" type="text" id="regNick" placeholder="Ник" minlength="3" required />
+      <input class="auth-input" type="password" id="regPassword" placeholder="Пароль" minlength="6" required />
+      <button class="primary-btn auth-submit" type="submit">Зарегистрироваться</button>
+      <div class="auth-msg" id="regMsg"></div>
+    </form>
+
+    <form id="loginForm" class="auth-form hidden">
+      <input class="auth-input" type="email" id="logEmail" placeholder="Email" required />
+      <input class="auth-input" type="password" id="logPassword" placeholder="Пароль" required />
+      <button class="primary-btn auth-submit" type="submit">Войти</button>
+      <div class="auth-msg" id="logMsg"></div>
+    </form>
+  </div>
+</div>
+
+<div class="drawer-backdrop" id="profileBackdrop" aria-hidden="true">
+  <aside class="drawer" id="profileDrawer">
+    <div class="drawer-header">
+      <div class="drawer-title">Профиль</div>
+      <button class="drawer-close" id="closeProfile" aria-label="Закрыть">×</button>
+    </div>
+
+    <div class="drawer-body">
+      <div class="profile-row">
+        <div class="profile-label">Ник</div>
+        <div class="profile-value" id="profileNick">—</div>
+      </div>
+
+      <div class="profile-row">
+        <div class="profile-label">Email</div>
+        <div class="profile-value" id="profileEmail">—</div>
+      </div>
+
+      <button
+        class="primary-btn"
+        id="logoutBtn"
+        style="width:100%; border-radius:10px; margin-top:16px;"
+      >
+        Выйти
+      </button>
+    </div>
+  </aside>
+</div>
+
+</body>
+</html>

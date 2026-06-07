@@ -1,0 +1,243 @@
+<!-- index.html -->
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SyncPlay — Онлайн-тимбилдинг</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <div class="logo"><a href="/">SYNCPLAY</a></div>
+    <nav>
+      <a href="/">Главная</a>
+      <a href="#about">О нас</a>
+      <a href="#features">Возможности</a>
+      <a href="#steps">Как это работает</a>
+      <a href="/games" id="gamesLink" class="auth-only-link">Игры</a>      <button class="contact-btn" id="openAuth">Войти / Регистрация</button>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-overlay"></div>
+
+  <div class="hero-content">
+    <h1>Онлайн-тимбилдинг</h1>
+    <p>Играй, общайся, развивай команду!</p>
+    <button class="primary-btn" id="startBtn">Начать</button>
+  </div>
+</section>
+
+<section id="about" class="about">
+  <div class="about-text">
+    <span class="subtitle">ОТКРОЙТЕ МИР ИГР</span>
+
+    <h2>Онлайн-тимбилдинг для вашего коллектива</h2>
+
+    <p>
+      SyncPlay — это платформа для онлайн-тимбилдинга, где команды могут играть
+      в увлекательные игры, общаться в реальном времени и создавать собственные комнаты.
+      Участники могут запускать мафию, квизы, творческие истории и другие командные активности,
+      чтобы укреплять коммуникацию, развивать доверие и просто проводить время интересно.
+    </p>
+
+    <a href="/games" class="about-link">Перейти к играм</a>
+  </div>
+
+  <div class="about-image">
+    <img src="/static/images/game1.jpg" alt="Онлайн-тимбилдинг SyncPlay" />
+  </div>
+</section>
+
+<section id="features" class="features">
+  <span class="features-subtitle">ОНЛАЙН-ИГРЫ ДЛЯ КОМАНД</span>
+  <h2>Создайте незабываемые моменты вместе!</h2>
+
+  <div class="cards">
+    <div class="card">
+      <img src="/static/images/game2.jpg" alt="Командные игры" />
+      <h3>Онлайн-игры для команд</h3>
+      <p>Погрузитесь в мир увлекательных командных игр и развивайте командный дух.</p>
+    </div>
+
+    <div class="card">
+      <img src="/static/images/game3.jpg" alt="Создание комнаты" />
+      <h3>Создание игровых комнат</h3>
+      <p>Создавайте уникальные комнаты и приглашайте коллег и друзей по коду комнаты.</p>
+    </div>
+
+    <div class="card">
+      <img src="/static/images/game4.jpg" alt="Квиз" />
+      <h3>Интерактивные квизы</h3>
+      <p>Проверяйте знания, выбирайте темы и запускайте командные интеллектуальные игры.</p>
+    </div>
+  </div>
+</section>
+
+<section id="steps" class="steps">
+  <span class="steps-subtitle">ПРИСОЕДИНЯЙТЕСЬ К ИГРЕ</span>
+  <h2>Давайте создадим командный дух!</h2>
+
+  <div class="steps-grid">
+    <div class="step-card">
+      <img src="/static/images/steps/step1.jpg" alt="Выбор игры" />
+      <h4>Шаг 1: Выбор игры</h4>
+      <p>Выберите подходящую игру для вашей команды.</p>
+    </div>
+
+    <div class="step-card">
+      <img src="/static/images/steps/step2.jpg" alt="Создание комнаты" />
+      <h4>Шаг 2: Создание комнаты</h4>
+      <p>Создайте собственную комнату и получите уникальный код подключения.</p>
+    </div>
+
+    <div class="step-card">
+      <img src="/static/images/steps/step3.jpg" alt="Приглашение участников" />
+      <h4>Шаг 3: Приглашение участников</h4>
+      <p>Поделитесь кодом комнаты с коллегами или друзьями.</p>
+    </div>
+
+    <div class="step-card">
+      <img src="/static/images/steps/step4.jpg" alt="Старт игры" />
+      <h4>Шаг 4: Начало игры</h4>
+      <p>Запускайте игру и взаимодействуйте с командой в реальном времени.</p>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="footer-container">
+    <div class="footer-brand">
+      <div class="footer-logo">SYNCPLAY</div>
+      <p>
+        Платформа для онлайн-тимбилдинга.
+        Играйте, общайтесь и развивайте команду.
+      </p>
+    </div>
+
+    <div class="footer-column">
+      <h4>Навигация</h4>
+      <a href="#">Главная</a>
+      <a href="#about">О нас</a>
+      <a href="#features">Возможности</a>
+      <a href="#steps">Как это работает</a>
+    </div>
+
+    <div class="footer-column">
+      <h4>Игры</h4>
+      <a href="/games">Мафия</a>
+      <a href="/games">Квизы</a>
+      <a href="/games">Командные игры</a>
+      <a href="/games">Комнаты</a>
+    </div>
+
+    <div class="footer-column">
+      <h4>Контакты</h4>
+      <a href="mailto:support@syncplay.ru">support@syncplay.ru</a>
+      <a href="tel:+79991234567">+7 (999) 123-45-67</a>
+      <a href="#">Политика конфиденциальности</a>
+    </div>
+  </div>
+
+  <div class="footer-bottom">
+    <p>© 2026 SyncPlay. Все права защищены.</p>
+  </div>
+</footer>
+
+<!-- AUTH MODAL -->
+<div class="modal-backdrop" id="authModal" aria-hidden="true">
+  <div class="modal">
+    <button class="modal-close" id="closeAuth" aria-label="Закрыть">×</button>
+
+    <div class="modal-header">
+      <div class="modal-title">SyncPlay</div>
+      <div class="modal-subtitle">Вход или регистрация</div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" id="tabRegister" type="button">Регистрация</button>
+      <button class="tab" id="tabLogin" type="button">Вход</button>
+    </div>
+
+    <form id="registerForm" class="auth-form">
+      <input class="auth-input" type="email" id="regEmail" placeholder="Email" required />
+      <input class="auth-input" type="text" id="regNick" placeholder="Ник" minlength="3" required />
+      <input class="auth-input" type="password" id="regPassword" placeholder="Пароль" minlength="6" required />
+      <button class="primary-btn auth-submit" type="submit">Зарегистрироваться</button>
+      <div class="auth-msg" id="regMsg"></div>
+    </form>
+
+    <form id="loginForm" class="auth-form hidden">
+      <input class="auth-input" type="email" id="logEmail" placeholder="Email" required />
+      <input class="auth-input" type="password" id="logPassword" placeholder="Пароль" required />
+      <button class="primary-btn auth-submit" type="submit">Войти</button>
+      <div class="auth-msg" id="logMsg"></div>
+    </form>
+  </div>
+</div>
+
+<!-- PROFILE DRAWER -->
+<div class="drawer-backdrop" id="profileBackdrop" aria-hidden="true">
+  <aside class="drawer" id="profileDrawer">
+    <div class="drawer-header">
+      <div class="drawer-title">Профиль</div>
+      <button class="drawer-close" id="closeProfile" aria-label="Закрыть">×</button>
+    </div>
+
+    <div class="drawer-body">
+      <div class="profile-row">
+        <div class="profile-label">Ник</div>
+        <div class="profile-value" id="profileNick">—</div>
+      </div>
+
+      <div class="profile-row">
+        <div class="profile-label">Email</div>
+        <div class="profile-value" id="profileEmail">—</div>
+      </div>
+
+      <button
+        class="primary-btn"
+        id="logoutBtn"
+        style="width:100%; border-radius:10px; margin-top:16px;"
+      >
+        Выйти
+      </button>
+    </div>
+  </aside>
+</div>
+
+<script>
+  window.addEventListener("scroll", () => {
+    const header = document.querySelector(".header");
+    if (!header) return;
+    if (window.scrollY > 50) header.style.background = "rgba(5, 10, 20, 0.95)";
+    else header.style.background = "rgba(5, 10, 20, 0.75)";
+  });
+</script>
+
+<script src="/static/js/auth_ui.js"></script>
+<script>
+  window.addEventListener("DOMContentLoaded", () => {
+    const startBtn = document.getElementById("startBtn");
+
+    if (startBtn) {
+      startBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        const token = localStorage.getItem("access_token");
+
+        if (token) {
+          window.location.href = "/games";
+        } else if (window.openAuthModal) {
+          window.openAuthModal();
+        }
+      });
+    }
+  });
+</script>
+
+</body>
+</html>
